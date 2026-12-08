@@ -1,0 +1,5 @@
+node_modules/
+# Lo genera npm run build
+dist/
+# En desarrollo lo sirve esbuild desde memoria; por si acaso
+public/app.js

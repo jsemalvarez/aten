@@ -2,9 +2,14 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "landing-despiece",
+      "name": "landing",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--prefix", "prototipos/landing-despiece"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--prefix",
+        "landing"
+      ],
       "port": 8137
     }
   ]
