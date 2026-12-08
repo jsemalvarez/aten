@@ -1,0 +1,16 @@
+﻿{
+    "name":  "aten-landing-despiece",
+    "private":  true,
+    "version":  "0.2.0",
+    "scripts":  {
+                    "build":  "esbuild src/main.js --bundle --format=iife --minify --target=es2020 --outfile=app.js",
+                    "watch":  "esbuild src/main.js --bundle --format=iife --target=es2020 --outfile=app.js --watch",
+                    "dev":  "esbuild src/main.js --bundle --format=iife --target=es2020 --outfile=app.js --servedir=. --serve=8137"
+                },
+    "devDependencies":  {
+                            "@fontsource/barlow":  "^5.3.1",
+                            "@fontsource/barlow-condensed":  "^5.3.1",
+                            "esbuild":  "^0.28.2",
+                            "three":  "^0.187.0"
+                        }
+}
