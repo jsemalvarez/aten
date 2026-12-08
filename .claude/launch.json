@@ -2,15 +2,10 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "landing",
+      "name": "aten",
       "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "run",
-        "dev",
-        "--prefix",
-        "landing"
-      ],
-      "port": 8137
+      "runtimeArgs": ["run", "dev"],
+      "port": 3000
     }
   ]
 }

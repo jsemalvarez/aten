@@ -1,5 +1,6 @@
-// ATEN · Landing: barco en 3D con estilo de plano que se desarma con el scroll.
-// Se compila con `npm run build` a app.js (un solo archivo, funciona también sin servidor).
+// ATEN · Landing v1: barco en 3D con estilo de plano que se desarma con el scroll.
+// Lo arranca el componente Despiece (Despiece.tsx). iniciar() devuelve la función que lo desarma:
+// saca los escuchas, frena el cuadro pendiente y libera el WebGL.
 import * as THREE from 'three';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
@@ -12,7 +13,10 @@ const WL = -1.2; // línea de flotación
 const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
 const lerp = (a, b, t) => a + (b - a) * t;
 
-function main() {
+export function iniciar() {
+  const ctl = new AbortController();
+  const { signal } = ctl;
+  let vivo = true;
   const canvas = document.getElementById('ship3d');
   const overlay = document.getElementById('overlay');
   const track = document.getElementById('despiece');
@@ -23,7 +27,7 @@ function main() {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   } catch (err) {
     document.documentElement.classList.add('no-webgl');
-    return;
+    return () => document.documentElement.classList.remove('no-webgl');
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x000000, 0);
@@ -363,8 +367,8 @@ function main() {
   for (const row of document.querySelectorAll('.indice [data-parte]')) {
     const c = CALLOUTS.find(k => k.n === row.dataset.parte);
     const on = (v) => { c.g_.classList.toggle('is-on', v); row.classList.toggle('is-on', v); };
-    row.addEventListener('mouseenter', () => on(true));
-    row.addEventListener('mouseleave', () => on(false));
+    row.addEventListener('mouseenter', () => on(true), { signal });
+    row.addEventListener('mouseleave', () => on(false), { signal });
   }
   for (const t of TAGS) {
     t.g_ = el('g', { class: 'tag' });
@@ -819,17 +823,17 @@ function main() {
     fitLaminas();
   }
 
-  let queued = false;
+  let queued = false, raf = 0;
   const tick = () => { queued = false; render(progress()); };
-  const request = () => { if (!queued) { queued = true; requestAnimationFrame(tick); } };
-  window.addEventListener('scroll', request, { passive: true });
-  window.addEventListener('resize', () => { resize(); request(); relayPaper(); });
+  const request = () => { if (!queued) { queued = true; raf = requestAnimationFrame(tick); } };
+  window.addEventListener('scroll', request, { passive: true, signal });
+  window.addEventListener('resize', () => { resize(); request(); relayPaper(); }, { signal });
   resize();
   render(progress());
   layPaper();
   document.documentElement.classList.add('is-ready');
   // Cuando terminan de cargar las tipografías cambia el alto del nombre: se vuelve a acomodar el barco
-  if (document.fonts) document.fonts.ready.then(() => { fitLaminas(); layPaper(); });
+  if (document.fonts) document.fonts.ready.then(() => { if (vivo) { fitLaminas(); layPaper(); } });
 
   // Ir a una etapa: atenIr(0..4). También lo usan los enlaces con data-ir (por ejemplo "Cómo funciona")
   window.atenIr = (p, smooth = false) => {
@@ -837,8 +841,25 @@ function main() {
     window.scrollTo({ top: track.offsetTop + max * clamp(p, 0, LAST) / LAST, behavior: smooth ? 'smooth' : 'auto' });
   };
   for (const a of document.querySelectorAll('[data-ir]')) {
-    a.addEventListener('click', (e) => { e.preventDefault(); window.atenIr(Number(a.dataset.ir), !reduce); });
+    a.addEventListener('click', (e) => { e.preventDefault(); window.atenIr(Number(a.dataset.ir), !reduce); }, { signal });
   }
+
+  // Desarmar: deja la página como estaba antes de iniciar()
+  return () => {
+    vivo = false;
+    ctl.abort();
+    cancelAnimationFrame(raf);
+    clearTimeout(paperT);
+    delete window.atenIr;
+    overlay.replaceChildren();
+    papel.remove();
+    document.documentElement.classList.remove('is-ready');
+    scene.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      const m = o.material;
+      for (const x of Array.isArray(m) ? m : m ? [m] : []) x.dispose();
+    });
+    renderer.dispose();
+  };
 }
 
-main();
